@@ -1,6 +1,4 @@
-
 import os
-from pathlib import Path
 import joblib
 import pandas as pd
 import streamlit as st
@@ -216,58 +214,26 @@ st.markdown(f"""
 # ==================================================
 # MEMUAT MODEL DAN DATASET
 # ==================================================
-
-# Menentukan lokasi folder tempat app.py berada
-BASE_DIR = Path(__file__).resolve().parent
-
-# Lokasi file model dan dataset
-MODEL_PATH = BASE_DIR / "model_random_forest.pkl"
-DATA_PATH = BASE_DIR / "auction.csv"
-
-
 @st.cache_resource
-def load_model(model_path):
-    # Memeriksa keberadaan file model
-    if not Path(model_path).is_file():
-        raise FileNotFoundError(
-            f"File model tidak ditemukan: {model_path}. "
-            "Pastikan model_random_forest.pkl sudah diunggah "
-            "ke repository GitHub dan berada satu folder dengan app.py."
-        )
-
-    # Memuat model Random Forest
-    return joblib.load(model_path)
-
+def load_model():
+    return joblib.load("model_random_forest.pkl")
 
 @st.cache_data
-def load_data(data_path):
-    # Memeriksa keberadaan dataset
-    if Path(data_path).is_file():
-        return pd.read_csv(data_path)
-
+def load_data():
+    if os.path.exists("auction.csv"):
+        return pd.read_csv("auction.csv")
     return None
 
-
-# Memuat model dengan penanganan error
 try:
-    model = load_model(str(MODEL_PATH))
-
-except Exception as e:
-    st.error("Model gagal dimuat. Berikut detail kesalahannya:")
-    st.exception(e)
-
-    st.info(
-        "Jika error menunjukkan ketidakcocokan versi scikit-learn, "
-        "samakan versi scikit-learn pada Streamlit Cloud dengan "
-        "versi yang digunakan ketika model dilatih."
+    model = load_model()
+except Exception:
+    st.error(
+        "Model tidak dapat dimuat. Pastikan file "
+        "`model_random_forest.pkl` berada di folder yang sama dengan `app.py`."
     )
-
     st.stop()
 
-
-# Memuat dataset
-data = load_data(str(DATA_PATH))
-
+data = load_data()
 
 # ==================================================
 # SIDEBAR: INFORMASI APLIKASI
@@ -292,7 +258,6 @@ with st.sidebar:
     st.write("R²: **0,8150**")
 
     st.divider()
-
     st.markdown(
         '<div class="footer-note">'
         'Prediksi bersifat estimasi. Hasil aktual dapat berbeda dari '
@@ -300,7 +265,6 @@ with st.sidebar:
         '</div>',
         unsafe_allow_html=True
     )
-
 
 # ==================================================
 # HEADER
@@ -317,7 +281,6 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-
 # ==================================================
 # RINGKASAN DATASET
 # ==================================================
@@ -325,7 +288,6 @@ st.markdown(
     '<div class="section-heading">Ringkasan Dataset</div>',
     unsafe_allow_html=True
 )
-
 st.markdown(
     '<div class="section-description">'
     'Bagian ini memberikan gambaran umum mengenai data yang digunakan '
@@ -336,7 +298,6 @@ st.markdown(
 )
 
 if data is not None:
-
     col1, col2, col3, col4 = st.columns(4)
 
     with col1:
@@ -359,19 +320,16 @@ if data is not None:
         st.caption("Rata-rata harga akhir pada dataset.")
 
     with st.expander("Lihat rincian distribusi data"):
-
         kolom_barang, kolom_durasi = st.columns(2)
 
         with kolom_barang:
             st.markdown("**Distribusi berdasarkan barang**")
-
             tabel_barang = (
                 data["item"]
                 .value_counts()
                 .rename_axis("Nama Barang")
                 .reset_index(name="Jumlah Data")
             )
-
             st.dataframe(
                 tabel_barang,
                 use_container_width=True,
@@ -380,29 +338,24 @@ if data is not None:
 
         with kolom_durasi:
             st.markdown("**Distribusi berdasarkan durasi lelang**")
-
             tabel_durasi = (
                 data["auction_type"]
                 .value_counts()
                 .rename_axis("Durasi Lelang")
                 .reset_index(name="Jumlah Data")
             )
-
             st.dataframe(
                 tabel_durasi,
                 use_container_width=True,
                 hide_index=True
             )
-
 else:
     st.warning(
         "File `auction.csv` tidak ditemukan. Letakkan file tersebut "
         "di folder yang sama dengan `app.py` agar ringkasan dataset dapat ditampilkan."
     )
 
-
 st.divider()
-
 
 # ==================================================
 # FORM PREDIKSI
@@ -411,7 +364,6 @@ st.markdown(
     '<div class="section-heading">Prediksi Harga Akhir Lelang</div>',
     unsafe_allow_html=True
 )
-
 st.markdown(
     '<div class="section-description">'
     'Masukkan karakteristik barang dan aktivitas penawaran pada periode awal. '
@@ -421,11 +373,8 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-
 with st.form("form_prediksi"):
-
     st.markdown("#### 1. Informasi Barang dan Lelang")
-
     st.write(
         "Pilih barang yang dilelang, masukkan harga pembukaan, dan tentukan "
         "durasi lelang sesuai informasi yang tersedia."
@@ -434,7 +383,6 @@ with st.form("form_prediksi"):
     kolom1, kolom2 = st.columns(2)
 
     with kolom1:
-
         item = st.selectbox(
             "Jenis barang",
             [
@@ -452,7 +400,6 @@ with st.form("form_prediksi"):
         )
 
     with kolom2:
-
         durasi_hari = st.selectbox(
             "Durasi lelang",
             [3, 5, 7],
@@ -470,7 +417,6 @@ with st.form("form_prediksi"):
     st.divider()
 
     st.markdown("#### 2. Aktivitas Penawaran pada Periode Awal")
-
     st.write(
         "Masukkan jumlah bid, jumlah penawar, bid tertinggi, dan rata-rata "
         "rating penawar yang tercatat pada periode awal lelang."
@@ -479,7 +425,6 @@ with st.form("form_prediksi"):
     kolom3, kolom4 = st.columns(2)
 
     with kolom3:
-
         jumlah_bid_awal = st.number_input(
             "Jumlah bid awal",
             min_value=0,
@@ -497,7 +442,6 @@ with st.form("form_prediksi"):
         )
 
     with kolom4:
-
         bid_tertinggi_awal = st.number_input(
             "Bid tertinggi awal (USD)",
             min_value=0.0,
@@ -519,12 +463,10 @@ with st.form("form_prediksi"):
         use_container_width=True
     )
 
-
 # ==================================================
 # HASIL PREDIKSI
 # ==================================================
 if tombol_prediksi:
-
     data_input = pd.DataFrame([{
         "openbid": openbid,
         "item": item,
@@ -536,12 +478,10 @@ if tombol_prediksi:
     }])
 
     try:
-
         prediksi_usd = float(model.predict(data_input)[0])
         prediksi_idr = prediksi_usd * kurs_usd_idr
 
         st.markdown("### Hasil Estimasi Harga")
-
         st.markdown(
             "Berikut adalah perkiraan harga akhir berdasarkan informasi "
             "lelang yang kamu masukkan."
@@ -550,12 +490,9 @@ if tombol_prediksi:
         hasil1, hasil2 = st.columns(2)
 
         with hasil1:
-
             st.markdown(f"""
             <div class="result-panel">
-                <div class="result-label">
-                    Perkiraan Harga Akhir dalam USD
-                </div>
+                <div class="result-label">Perkiraan Harga Akhir dalam USD</div>
                 <div class="result-value">${prediksi_usd:,.2f}</div>
                 <div class="result-caption">
                     Estimasi berdasarkan model Random Forest
@@ -564,12 +501,9 @@ if tombol_prediksi:
             """, unsafe_allow_html=True)
 
         with hasil2:
-
             st.markdown(f"""
             <div class="result-panel">
-                <div class="result-label">
-                    Perkiraan Harga Akhir dalam Rupiah
-                </div>
+                <div class="result-label">Perkiraan Harga Akhir dalam Rupiah</div>
                 <div class="result-value">Rp{prediksi_idr:,.0f}</div>
                 <div class="result-caption">
                     Konversi menggunakan kurs Rp{kurs_usd_idr:,.0f} per USD
@@ -583,7 +517,6 @@ if tombol_prediksi:
         )
 
         with st.expander("Tinjau kembali informasi yang digunakan"):
-
             st.dataframe(
                 data_input,
                 use_container_width=True,
@@ -591,10 +524,8 @@ if tombol_prediksi:
             )
 
     except Exception as e:
-
         st.error("Prediksi tidak berhasil dilakukan.")
         st.exception(e)
-
 
 # ==================================================
 # INFORMASI DAN EVALUASI MODEL
@@ -605,7 +536,6 @@ st.markdown(
     '<div class="section-heading">Performa Model Prediksi</div>',
     unsafe_allow_html=True
 )
-
 st.markdown(
     '<div class="section-description">'
     'Performa model dievaluasi menggunakan data testing yang tidak digunakan '
@@ -627,12 +557,9 @@ with m2:
 
 with m3:
     st.metric("R²", "0,8150")
-    st.caption(
-        "Model menjelaskan sekitar 81,5% variasi harga pada data testing."
-    )
+    st.caption("Model menjelaskan sekitar 81,5% variasi harga pada data testing.")
 
-
-st.markdown("""
+st.markdown(f"""
 <div class="info-panel">
     <div class="info-panel-title">Mengapa Random Forest dipilih?</div>
     <div class="info-panel-text">
@@ -649,10 +576,6 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-
-# ==================================================
-# FOOTER
-# ==================================================
 st.markdown(
     '<div class="footer-note">'
     'Auction Insight — Proyek analisis dan prediksi harga akhir lelang online.'
